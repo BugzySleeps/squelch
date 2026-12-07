@@ -1,22 +1,91 @@
-# Squelch
+<p align="center">
+  <img src="docs/hero.png" width="300" alt="Squelch as a silver click-wheel player, tilted in 3D, playing a song">
+</p>
 
-A music remote for Linux dressed as the players you loved: scroll a click wheel, browse your library on a
-little LCD, and control whatever is playing on your computer.
+<h1 align="center">Squelch</h1>
 
-<p align="center"><img src="docs/screenshot.png" width="240" alt="Squelch as a black click-wheel player"></p>
+<p align="center"><b>Your music, on the players you loved.</b><br>
+A desktop music remote for Linux that looks, feels and <i>clicks</i> like the click-wheel players, Zunes and
+hi-fi players you used to carry around — and plays your Spotify library and anything else on your computer.</p>
 
-- **Controls any player** through MPRIS (Spotify, browsers, mpv, …): the wheel is volume, the centre button
-  scrubs, menus work like the real thing — with the click on every notch.
-- **Your Spotify library** (playlists, albums, artists, liked songs) through the Spotify Web API, played on your
-  Spotify Connect devices — including this computer via `spotifyd`.
-- **Synced lyrics** from lrclib, a cover-flow view, a live visualiser (cava).
-- **16 bodies, each with its own software:** click-wheel players (original, mini, classic, nano 1st / 3rd / 4th gen),
-  HiBy R4, R8 II, R6 Pro II and Digital M500, Sony Walkman A55 KINGDOM HEARTS III, iBasso DX260 and DX320, Zune HD,
-  Zune 30 and Colorfly C4 Pro. Right-click the body (or press **M**) to change model and colour; turn the player
-  round to see its back.
+<p align="center">
+  <a href="#sixteen-players-true-to-size">Players</a> ·
+  <a href="#every-player-runs-its-own-software">Software</a> ·
+  <a href="#turn-it-around">3D</a> ·
+  <a href="#it-plays-everything">Music</a> ·
+  <a href="#run-it">Install</a>
+</p>
+
+---
+
+## Sixteen players, true to size
+
+<p align="center">
+  <img src="docs/lineup-1.png" alt="Six click-wheel players: original, mini, classic, nano 1st, 3rd and 4th generation">
+</p>
+<p align="center">
+  <img src="docs/lineup-2.png" width="78%" alt="Zune 30, Zune HD, Sony Walkman A55 and Colorfly C4 Pro">
+</p>
+<p align="center">
+  <img src="docs/lineup-3.png" alt="HiBy R4, R6 Pro II, R8 II, iBasso DX260 and DX320">
+</p>
+
+Every body is built from the real device's measurements in millimetres — the pictures above are all at the same
+scale, so a nano really is that small next to a DX320. Pick from:
+
+| Click wheel | Zune | Hi-fi players |
+| --- | --- | --- |
+| Original · Mini (5 colours) · Classic · Nano 1st gen · Nano 3rd gen (6 colours) · Nano 4th gen (9 colours) | Zune 30 (7 colours + Halo 3 editions) · Zune HD | HiBy R4 · R8 II · R6 Pro II · Digital M500 · Sony Walkman A55 · iBasso DX260 · DX320 · Colorfly C4 Pro |
+
+Right-click the player (or press **M**) to switch model and colour. Make it any size with **Ctrl + wheel** — it's
+drawn, not scaled, so it stays sharp.
+
+## Every player runs its own software
+
+<p align="center">
+  <img src="docs/menus.png" width="62%" alt="Click-wheel main menu with album art beside it, and the model picker">
+</p>
+
+Squelch doesn't put one interface in different shells: each player gets the software it shipped with.
+
+- **Click wheels** have the split-screen main menu with cover art, Cover Flow, and the period-correct look of
+  each generation — the original and the mini get **monochrome LCDs**, rendered at their native resolution and
+  pixelated like the real glass.
+- **The Zunes** run Zune's big-type pivot interface (the Zune 30 even turns sideways).
+- **HiBy, iBasso and Walkman** players get their touch-screen music apps — tap and scroll like on the real thing.
+- **The Colorfly C4** gets its hi-fi VU-meter screen and hardware keys.
+- The wheel **clicks on every notch**, just like it used to.
+
+## Turn it around
+
+<p align="center">
+  <img src="docs/turntable.webp" width="230" alt="The black click-wheel player turning round to show its steel back">
+</p>
+
+The player is a real 3D object with edges and a modelled back. **Hold R and move the mouse** to turn it any way you
+like; tap **R** to flip it over.
+
+## It plays everything
+
+- **Any player on your computer** — Spotify, your browser, mpv, … through MPRIS. The wheel is the volume, the centre
+  button scrubs, the menus skip and shuffle.
+- **Your whole Spotify library** — playlists, albums, artists, liked songs — browsed on the player's own screen and
+  played on any of your Spotify Connect devices, including this computer via `spotifyd`.
+- **Synced lyrics** that scroll with the song (from lrclib), and a live **visualiser** (cava).
+- Album art is fetched once and kept on disk, so browsing stays fast.
+
+| Key | Does |
+| --- | --- |
+| ↑ / ↓ or J / K | turn the wheel |
+| Enter / Esc | select / back (MENU) |
+| Space · N · P | play/pause · next · previous |
+| R (hold + move) | turn the player in 3D |
+| M | next model |
+| Ctrl + wheel, Ctrl + = / − / 0 | size |
 
 Squelch is a fan project. It isn't affiliated with or endorsed by Apple, Microsoft, Sony, HiBy, iBasso, Colorfly or
-Spotify; product names are used only to say what each look is based on.
+Spotify; product names are used only to say what each look is based on. The songs and covers in these screenshots are
+made up.
 
 ## Run it
 
@@ -69,5 +138,5 @@ Settings: `~/.config/squelch/squelch.conf`. Debug: `SQUELCH_OPEN=nowplaying|sett
 
 ## Credits
 
-Code: MIT (see `LICENSE`). Fonts: ChicagoFLF (public domain, Robin Casady), Source Sans 3, Outfit, Cinzel, Caveat (SIL OFL — licences in
-`fonts/`). Lyrics: [lrclib](https://lrclib.net).
+Code: MIT (see `LICENSE`). Fonts: ChicagoFLF (public domain, Robin Casady), Source Sans 3, Outfit, Cinzel, Caveat, Bebas Neue (SIL OFL) and Material Symbols (Apache 2.0) — licences in
+`fonts/`. Lyrics: [lrclib](https://lrclib.net).
