@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Squelch
+GenericName=Music Remote
+Comment=A click-wheel remote for every music app, dressed as your favourite players
+Exec=squelch
+Icon=squelch
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=music;spotify;ipod;player;remote;
+StartupWMClass=squelch
+StartupNotify=false
