@@ -85,23 +85,49 @@ made up.
 
 ## Run it
 
+Squelch runs on any Linux desktop: GNOME, KDE Plasma, Cinnamon, XFCE, Hyprland, Sway and friends, Wayland or X11.
+You need Python 3.11 or newer and `playerctl`:
+
+| Distro | Install |
+| --- | --- |
+| Arch, Manjaro, EndeavourOS | `sudo pacman -S python playerctl` |
+| Fedora | `sudo dnf install python3 playerctl` |
+| Debian 12+, Ubuntu 24.04+, Mint | `sudo apt install python3-venv playerctl` |
+| openSUSE | `sudo zypper install python3 playerctl` |
+
+On an X11 session Qt also needs the `xcb-util-cursor` library (`libxcb-cursor0` on Debian/Ubuntu).
+
 ```sh
-git clone https://github.com/BugzySleeps/squelch && cd squelch
+git clone https://github.com/BugzySleeps/squelch ~/squelch && cd ~/squelch
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m squelch
 ```
 
-Needs `playerctl`. Optional: `spotifyd` (play Spotify on this computer), `cava` (visualiser), `pw-play` (the click).
+Add it to your app menu (the launcher looks in `~/squelch`; set `SQUELCH_HOME` if you cloned it elsewhere):
+
+```sh
+install -Dm755 packaging/squelch-launcher.sh ~/.local/bin/squelch
+install -Dm644 packaging/squelch.desktop ~/.local/share/applications/squelch.desktop
+install -Dm644 packaging/squelch.svg ~/.local/share/icons/hicolor/scalable/apps/squelch.svg
+```
+
+Optional extras:
+
+- `cava`: the visualiser.
+- `pw-play` (PipeWire) or `paplay` (PulseAudio): the click. One of them is almost certainly installed already.
+- `spotifyd`: play Spotify on this computer. If it's installed, Squelch starts it as the device "Squelch". If you run
+  it as your own service instead, set `device_name = "Squelch"` in `~/.config/spotifyd/spotifyd.conf`.
 
 **Spotify:** create an app at <https://developer.spotify.com/dashboard> (redirect URI
 `http://127.0.0.1:8898/login`), put it in `~/.config/squelch/spotify.json` as
 `{"client_id": "…", "redirect_uri": "http://127.0.0.1:8898/login"}`, then sign in from Music › Sources. Playing music from Squelch needs Spotify Premium.
 
-On Hyprland, float it and let it draw its own body:
+**Window managers:** Squelch draws its own body in a borderless window. On ordinary desktops that's all there is to
+it, and on Hyprland it floats itself. On Sway or i3, float it:
 
-```lua
-hl.window_rule({ name = "float-squelch", match = { class = "^squelch$" }, float = true, center = true,
-    border_size = 0, no_shadow = true, no_blur = true, opacity = "1.0 override 1.0 override", no_anim = true })
+```
+# Sway (for i3, use class="squelch")
+for_window [app_id="squelch"] floating enable, border none
 ```
 
 ## Extras (not in this repo)

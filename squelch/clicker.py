@@ -1,13 +1,16 @@
-"""The click wheel's tick sound: a tiny synthesized click, played via pw-play."""
+"""The click wheel's tick sound: a tiny synthesized click, played via pw-play (PipeWire) or paplay (PulseAudio)."""
 
 import math
 import random
 import struct
 import time
 import wave
+import shutil
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QProcess, Slot
+
+PLAYER = next((p for p in ("pw-play", "paplay") if shutil.which(p)), None)
 
 RATE = 48000
 
@@ -45,4 +48,7 @@ class Clicker(QObject):
         if now - self._last < 0.02:   # fast spins: don't stack processes
             return
         self._last = now
-        QProcess.startDetached("pw-play", ["--volume", "0.5", str(self._path)])
+        if PLAYER == "pw-play":
+            QProcess.startDetached("pw-play", ["--volume", "0.5", str(self._path)])
+        elif PLAYER == "paplay":
+            QProcess.startDetached("paplay", ["--volume", "32768", str(self._path)])

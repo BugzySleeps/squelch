@@ -30,14 +30,42 @@ class CachedNetwork(QQmlNetworkAccessManagerFactory):
         return nam
 
 
+HYPRLAND = bool(os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"))
+WIN = "class:^(squelch)$"
+
+
+def hypr(lua, legacy):
+    """One Hyprland dispatch, sent in both config syntaxes (Lua config and classic hyprland.conf); the one the
+    running Hyprland doesn't speak just fails quietly."""
+    for args in (["dispatch", lua], ["dispatch", *legacy]):
+        p = QProcess()
+        p.setProgram("hyprctl")
+        p.setArguments(args)
+        p.setStandardOutputFile(QProcess.nullDevice())
+        p.setStandardErrorFile(QProcess.nullDevice())
+        p.startDetached()
+
+
 class Wm(QObject):
-    """Floating windows on Hyprland ignore an app resizing itself; ask the compositor."""
+    """Window-manager help that only tiling compositors need. Normal desktops (GNOME, KDE, Cinnamon, XFCE...)
+    already float the window and honour it resizing itself; on Hyprland, ask the compositor."""
+
+    @Slot()
+    def floatSelf(self):
+        """Hyprland tiles new windows; float and centre this one so no window rule is needed."""
+        if not HYPRLAND:
+            return
+        def go():
+            hypr(f'hl.dsp.window.float({{ action = "enable", window = "{WIN}" }})', ["setfloating", WIN])
+            hypr(f'hl.dsp.window.center({{ window = "{WIN}" }})', ["centerwindow"])
+        QTimer.singleShot(150, go)
 
     @Slot(int, int)
     def fit(self, w, h):
-        if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
-            QProcess.startDetached("hyprctl", [
-                "dispatch", f'hl.dsp.window.resize({{ window = "class:^(squelch)$", x = {w}, y = {h} }})'])
+        """Floating windows on Hyprland ignore an app resizing itself."""
+        if HYPRLAND:
+            hypr(f'hl.dsp.window.resize({{ window = "{WIN}", x = {w}, y = {h} }})',
+                 ["resizewindowpixel", f"exact {w} {h},{WIN}"])
 
     @Slot(QObject, int, int, int, int)
     def setMask(self, window, x, y, w, h):

@@ -11,6 +11,7 @@ Window {
     height: baseH
     visible: true
     title: "Squelch"
+    flags: Qt.Window | Qt.FramelessWindowHint     // it draws its own body; no title bar on any desktop
     color: "transparent"
 
     Settings {
@@ -34,6 +35,7 @@ Window {
     // remember the colour in use for the model in use (also picks up the colour from before this existed)
     Component.onCompleted: {
         Qt.callLater(updateMask)
+        wm.floatSelf()
         const c = savedColors()
         if (!c[store.model]) { c[store.model] = store.color; store.colors = JSON.stringify(c) }
     }

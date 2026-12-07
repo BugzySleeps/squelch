@@ -16,6 +16,7 @@ import http.client
 import json
 import os
 import secrets
+import shutil
 import subprocess
 import threading
 import time
@@ -34,7 +35,7 @@ CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config")) / "squelch" /
 TOKEN = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share")) / "squelch" / "spotify-token.json"
 CACHE = Path(os.environ.get("XDG_CACHE_HOME", HOME / ".cache")) / "squelch" / "spotify-library.json"
 POLLEN = HOME / ".config/pollen/config.toml"
-SPOTIFYD = HOME / ".local/bin/spotifyd"   # this computer as the Spotify device "Squelch"
+SPOTIFYD = shutil.which("spotifyd") or str(HOME / ".local/bin/spotifyd")   # this computer as the device "Squelch"
 DEVICE = "Squelch"
 
 API = "https://api.spotify.com/v1"
@@ -562,10 +563,21 @@ class Spotify(QObject):
         IS running but missing (its connection to Spotify dropped - "Websocket peer does not respond" on flaky
         Wi-Fi - and it never came back), restart it. Waits up to ~15 s for it to appear. Returns the devices."""
         found = self._devices() if found is None else found
-        if not SPOTIFYD.exists() or (not force and any(d.get("name") == DEVICE for d in found)):
+        if not os.path.exists(SPOTIFYD) or (not force and any(d.get("name") == DEVICE for d in found)):
             return found
-        running = subprocess.run(["systemctl", "--user", "is-active", "--quiet", "spotifyd.service"]).returncode == 0
-        subprocess.run(["systemctl", "--user", "restart" if running else "start", "spotifyd.service"], capture_output=True)
+        try:
+            has_unit = subprocess.run(["systemctl", "--user", "cat", "spotifyd.service"],
+                                      capture_output=True).returncode == 0
+        except OSError:                                 # no systemd
+            has_unit = False
+        if has_unit:
+            running = subprocess.run(["systemctl", "--user", "is-active", "--quiet", "spotifyd.service"]).returncode == 0
+            subprocess.run(["systemctl", "--user", "restart" if running else "start", "spotifyd.service"],
+                           capture_output=True)
+        else:
+            subprocess.run(["pkill", "-x", "spotifyd"], capture_output=True)
+            subprocess.Popen([SPOTIFYD, "--device-name", DEVICE], stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True)
         if force:
             time.sleep(2)                          # let the old session drop off the list first
         for _ in range(15):                       # it takes a few seconds to sign in and appear
