@@ -2,7 +2,7 @@
   <img src="docs/hero.png" width="300" alt="Squelch as a silver click-wheel player, tilted in 3D, playing a song">
 </p>
 
-<h1 align="center">Squelch</h1>
+<h1 align="center"><img src="docs/logo.svg" width="420" alt="Squelch"></h1>
 
 <p align="center"><b>Your music, on the players you loved.</b><br>
 A desktop music remote for Linux that looks, feels and <i>clicks</i> like the click-wheel players, Zunes and

@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QPoint, QPointF, QProcess, Qt, QTimer, QUrl, Slot
-from PySide6.QtGui import QFontDatabase, QGuiApplication, QRegion, QWheelEvent
+from PySide6.QtGui import QFontDatabase, QGuiApplication, QIcon, QRegion, QWheelEvent
 from PySide6.QtQml import QQmlApplicationEngine, QQmlNetworkAccessManagerFactory
 from PySide6.QtNetwork import QNetworkAccessManager
 
@@ -109,6 +109,7 @@ def main():
     app.setOrganizationName("squelch")
     app.setApplicationName("squelch")
     app.setDesktopFileName("squelch")   # Wayland app id -> Hyprland class "squelch"
+    app.setWindowIcon(QIcon(str(Path(__file__).resolve().parent.parent / "packaging" / "squelch.svg")))
 
     for font in sorted((ROOT / "fonts").glob("*.ttf")):   # Chicago (old screens), Source Sans 3 (colour)
         QFontDatabase.addApplicationFont(str(font))
