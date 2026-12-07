@@ -1,23 +1,15 @@
-"""Every music app on the system, through MPRIS (via playerctl).
+"""Every music app on the system, through MPRIS (D-Bus, see mpris.py).
 
-One `playerctl --follow` process gives instant updates; a light poll every
-1.5 s catches players that appear/disappear and re-syncs the position.
-Between updates the position is extrapolated locally, so nothing has to
-be asked 4 times a second.
+The D-Bus side reads every player the moment one changes, and every 1.5 s regardless (players that
+appear/disappear, position re-sync). Between updates the position is extrapolated locally, so nothing
+has to be asked 4 times a second.
 """
 
 import time
 
-from PySide6.QtCore import Property, QObject, QProcess, QTimer, Signal, Slot
+from PySide6.QtCore import Property, QObject, QTimer, Signal, Slot
 
-SEP = "\x1f"
-FIELDS = ["name", "status", "title", "artist", "album", "art", "length",
-          "position", "volume", "shuffle", "loop"]
-FORMAT = SEP.join([
-    "{{playerInstance}}", "{{status}}", "{{xesam:title}}",
-    "{{artist}}", "{{xesam:album}}", "{{mpris:artUrl}}", "{{mpris:length}}",
-    "{{position}}", "{{volume}}", "{{shuffle}}", "{{loop}}",
-])
+from .mpris import Mpris
 
 
 def _num(s, scale=1.0):
@@ -42,6 +34,7 @@ class Players(QObject):
     changed = Signal()
     positionChanged = Signal()
     playersListChanged = Signal()
+    _snapshotReady = Signal(list)       # from the D-Bus thread
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -55,55 +48,20 @@ class Players(QObject):
         self._names = ()
         self._expected = None     # a song Squelch started, shown until the player reports it
 
-        self._follow = QProcess(self)
-        self._follow.readyReadStandardOutput.connect(self._on_follow)
-        self._follow.finished.connect(lambda *_: QTimer.singleShot(2000, self._start_follow))
-        self._buf = b""
-        self._start_follow()
-
-        self._poller = QProcess(self)
-        self._poller.finished.connect(self._on_poll)
-        self._poll_timer = QTimer(self, interval=1500, timeout=self.poll)
-        self._poll_timer.start()
-        self.poll()
+        self._snapshotReady.connect(self._on_poll)
+        self._bus = Mpris(self._snapshotReady.emit)
 
         self._tick = QTimer(self, interval=250, timeout=self.positionChanged.emit)
 
     # ---------- reading ----------
-    def _start_follow(self):
-        self._buf = b""
-        self._follow.start("playerctl", ["-a", "--follow", "metadata", "--format", FORMAT])
-
-    def _parse(self, line):
-        parts = line.split(SEP)
-        if len(parts) != len(FIELDS):
-            return None
-        d = dict(zip(FIELDS, parts))
-        return d
-
-    def _on_follow(self):
-        self._buf += bytes(self._follow.readAllStandardOutput())
-        *lines, self._buf = self._buf.split(b"\n")
-        for raw in lines:
-            d = self._parse(raw.decode(errors="replace"))
-            if d is None:
-                self.poll()          # a player went away (playerctl prints a blank line)
-                continue
-            self._store(d)
-        self._refresh()
-
     def poll(self):
-        if self._poller.state() == QProcess.NotRunning:
-            self._poller.start("playerctl", ["-a", "metadata", "--format", FORMAT])
+        self._bus.poke()
 
-    def _on_poll(self, *_):
-        out = bytes(self._poller.readAllStandardOutput()).decode(errors="replace")
+    def _on_poll(self, snapshot):
         alive = set()
-        for line in out.splitlines():
-            d = self._parse(line)
-            if d:
-                alive.add(d["name"])
-                self._store(d, from_poll=True)
+        for d in snapshot:
+            alive.add(d["name"])
+            self._store(d, from_poll=True)
         for gone in set(self._players) - alive:
             del self._players[gone]
         self._refresh()
@@ -150,7 +108,7 @@ class Players(QObject):
         if names_now != self._names:
             self._names = names_now
             self.playersListChanged.emit()
-        snap = (cur, tuple((k, v) for k, v in (p or {}).items() if k not in ("seen", "position")))
+        snap = (cur, tuple((k, v) for k, v in (p or {}).items() if k not in ("seen", "position", "trackid")))
         if snap != self._snapshot:
             self._snapshot = snap
             self.changed.emit()
@@ -246,10 +204,13 @@ class Players(QObject):
         return self._get("loop") or "None"
 
     # ---------- controls ----------
-    def _ctl(self, *args):
+    def _ctl(self, method, sig="", *args):
         if self._current:
-            QProcess.startDetached("playerctl", ["-p", self._current, *args])
-            QTimer.singleShot(200, self.poll)
+            self._bus.call(self._current, method, sig, args)
+
+    def _set(self, prop, sig, value):
+        if self._current:
+            self._bus.set(self._current, prop, sig, value)
 
     @Slot(str)
     def choose(self, name):
@@ -258,15 +219,15 @@ class Players(QObject):
 
     @Slot()
     def playPause(self):
-        self._ctl("play-pause")
+        self._ctl("PlayPause")
 
     @Slot()
     def next(self):
-        self._ctl("next")
+        self._ctl("Next")
 
     @Slot()
     def previous(self):
-        self._ctl("previous")
+        self._ctl("Previous")
 
     @Slot(float)
     def changeVolume(self, delta):
@@ -276,7 +237,7 @@ class Players(QObject):
         v = max(0.0, min(1.0, _num(p["volume"]) + delta))
         p["volume"] = f"{v:.3f}"
         self._volume_hold = time.monotonic() + 1.0
-        QProcess.startDetached("playerctl", ["-p", self._current, "volume", f"{v:.3f}"])
+        self._set("Volume", "d", v)
         self._snapshot = None
         self.changed.emit()
 
@@ -285,7 +246,9 @@ class Players(QObject):
         seconds = max(0.0, seconds)
         self._pos_base, self._pos_stamp = seconds, time.monotonic()
         self.positionChanged.emit()
-        self._ctl("position", f"{seconds:.2f}")
+        if self._current:
+            p = self._players.get(self._current) or {}
+            self._bus.set_position(self._current, p.get("trackid", ""), seconds)
 
     @Slot()
     def toggleShuffle(self):
@@ -294,7 +257,7 @@ class Players(QObject):
             p["shuffle"] = "false" if p["shuffle"] == "true" else "true"
             self._snapshot = None
             self.changed.emit()
-        self._ctl("shuffle", "toggle")
+            self._set("Shuffle", "b", p["shuffle"] == "true")
 
     @Slot()
     def cycleLoop(self):
@@ -305,4 +268,4 @@ class Players(QObject):
             p["loop"] = nxt
             self._snapshot = None
             self.changed.emit()
-        self._ctl("loop", nxt)
+        self._set("LoopStatus", "s", nxt)

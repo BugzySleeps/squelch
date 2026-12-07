@@ -86,16 +86,20 @@ made up.
 ## Run it
 
 Squelch runs on any Linux desktop: GNOME, KDE Plasma, Cinnamon, XFCE, Hyprland, Sway and friends, Wayland or X11.
-You need Python 3.11 or newer and `playerctl`:
+Install it with one line (for your user only, no root):
 
-| Distro | Install |
-| --- | --- |
-| Arch, Manjaro, EndeavourOS | `sudo pacman -S python playerctl` |
-| Fedora | `sudo dnf install python3 playerctl` |
-| Debian 12+, Ubuntu 24.04+, Mint | `sudo apt install python3-venv playerctl` |
-| openSUSE | `sudo zypper install python3 playerctl` |
+```sh
+curl -fsSL https://raw.githubusercontent.com/BugzySleeps/squelch/main/install.sh | sh
+```
 
-On an X11 session Qt also needs the `xcb-util-cursor` library (`libxcb-cursor0` on Debian/Ubuntu).
+Then open Squelch from your app menu, or run `squelch`. Run the same line again to update. To remove it:
+`curl -fsSL https://raw.githubusercontent.com/BugzySleeps/squelch/main/install.sh | sh -s -- --uninstall`.
+
+All it needs is Python 3.11 or newer, which every current distro has. If something's missing, the installer tells
+you the exact command for your distro.
+
+<details>
+<summary>From source instead</summary>
 
 ```sh
 git clone https://github.com/BugzySleeps/squelch ~/squelch && cd ~/squelch
@@ -103,13 +107,11 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m squelch
 ```
 
-Add it to your app menu (the launcher looks in `~/squelch`; set `SQUELCH_HOME` if you cloned it elsewhere):
-
-```sh
-install -Dm755 packaging/squelch-launcher.sh ~/.local/bin/squelch
-install -Dm644 packaging/squelch.desktop ~/.local/share/applications/squelch.desktop
-install -Dm644 packaging/squelch.svg ~/.local/share/icons/hicolor/scalable/apps/squelch.svg
-```
+App-menu entry: `install -Dm755 packaging/squelch-launcher.sh ~/.local/bin/squelch`, then copy
+`packaging/squelch.desktop` to `~/.local/share/applications/` and `packaging/squelch.svg` to
+`~/.local/share/icons/hicolor/scalable/apps/`. The launcher looks in `~/squelch`; set `SQUELCH_HOME` if you cloned it
+elsewhere.
+</details>
 
 Optional extras:
 
@@ -151,7 +153,7 @@ M500 wallpapers in `~/.local/share/squelch/m500/wallpapers/`.
 
 ## Files
 
-`squelch/` — Python side: players (MPRIS via playerctl), Spotify, lyrics, battery, click sound, visualiser, image cache.
+`squelch/` — Python side: players (MPRIS over D-Bus), Spotify, lyrics, battery, click sound, visualiser, image cache.
 `qml/` — the bodies (`Models.js` has real sizes in mm), each player's software (`Themes.js`, `Lcd`, `TouchScreen`,
 `ZuneScreen`, `WalkmanScreen`, `C4Screen`…), backs (`Back.qml`). `tools/` — dev aids (`shot.sh`, `fake_player.py`).
 

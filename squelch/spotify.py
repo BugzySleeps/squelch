@@ -30,6 +30,8 @@ from pathlib import Path
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 from PySide6.QtGui import QDesktopServices
 
+from .mpris import mpris_names
+
 HOME = Path.home()
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config")) / "squelch" / "spotify.json"
 TOKEN = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share")) / "squelch" / "spotify-token.json"
@@ -463,8 +465,8 @@ class Spotify(QObject):
     def _spotifyd_in_use(self):
         """spotifyd shows up on MPRIS once it has played something: then it's the device to use."""
         try:
-            out = subprocess.run(["playerctl", "-l"], capture_output=True, text=True, timeout=2).stdout
-        except (OSError, subprocess.SubprocessError):
+            out = "\n".join(mpris_names())
+        except Exception:
             return False
         return any(line.startswith("spotifyd") for line in out.split())
 

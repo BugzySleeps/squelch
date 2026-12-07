@@ -1,2 +1,2 @@
 PySide6==6.12.1
-jeepney>=0.9   # only for tools/fake_player.py (a silent test player)
+jeepney>=0.9   # talks to your music apps over D-Bus (MPRIS)
